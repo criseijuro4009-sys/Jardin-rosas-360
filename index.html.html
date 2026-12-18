@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ramo de 200 Rosas Azules</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuentes elegantes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-midnight: #030714;
+      --bg-sapphire: #0a1b42;
+      --silver: #e2e8f0;
+      --sky-glow: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 35%, #11295c 0%, #061029 48%, #02050f 100%);
+      color: var(--silver);
+      user-select: none;
+    }
+
+    .font-serif-elegant {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    #bouquetCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #bouquetCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Paneles flotantes de cristal */
+    .glass-panel {
+      background: rgba(6, 15, 38, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Modales animados */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      transform: translateY(22px) scale(0.94);
+      opacity: 0;
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Ecualizador animado del reproductor */
+    .eq-bar {
+      display: inline-block;
+      width: 2.5px;
+      border-radius: 9999px;
+      background: linear-gradient(to top, #38bdf8, #e0f2fe);
+      height: 5px;
+      transition: height 0.2s ease;
+    }
+    .eq-playing .eq-bar:nth-child(1) { animation: eqBounce 0.75s ease-in-out infinite; }
+    .eq-playing .eq-bar:nth-child(2) { animation: eqBounce 0.55s ease-in-out 0.15s infinite; }
+    .eq-playing .eq-bar:nth-child(3) { animation: eqBounce 0.9s ease-in-out 0.25s infinite; }
+    .eq-playing .eq-bar:nth-child(4) { animation: eqBounce 0.65s ease-in-out 0.1s infinite; }
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Elemento de audio global para la canción -->
+  <audio id="bgAudio" loop preload="metadata"></audio>
+
+  <!-- Lienzo principal de alta resolución donde se anima el ramo 3D de 200 rosas -->
+  <canvas id="bouquetCanvas" aria-label="Ramo 3D interactivo 360 grados de 200 rosas azules"></canvas>
+
+  <!-- Barra superior minimalista -->
+  <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-5 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <!-- Título discreto -->
+      <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto inline-flex items-center gap-3 self-start">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-300 shadow-[0_0_10px_#38bdf8] animate-pulse"></span>
+        <div>
+          <h1 class="font-serif-elegant text-xl sm:text-2xl font-semibold leading-none text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-100 to-sky-300">
+            Ramo de 200 Rosas Azules 360°
+          </h1>
+          <p class="text-[11px] text-slate-300/80 mt-0.5 hidden sm:block">
+            Arrastra para girar 360° · Toca una rosa para ver su mensaje oculto
+          </p>
+        </div>
+      </div>
+
+      <!-- Contador flotante y barra de progreso -->
+      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto pointer-events-auto">
+        <!-- Búsqueda rápida por número -->
+        <form id="searchForm" class="glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5">
+          <input
+            id="searchInput"
+            type="number"
+            min="1"
+            max="200"
+            placeholder="#1-200"
+            class="w-16 bg-slate-950/60 border border-sky-300/20 rounded-xl px-2 py-1 text-xs text-sky-100 placeholder-slate-400 focus:outline-none focus:border-sky-400"
+          />
+          <button type="submit" class="px-2.5 py-1 rounded-xl bg-sky-600/80 hover:bg-sky-500 text-white text-xs font-medium transition-colors">
+            Ir
+          </button>
+        </form>
+
+        <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3.5">
+          <div class="flex flex-col">
+            <span id="counterText" class="text-xs sm:text-sm font-medium text-sky-100 tracking-wide whitespace-nowrap">
+              Descubiertas: 0 / 200
+            </span>
+            <div class="w-28 sm:w-36 h-1.5 bg-slate-900/90 rounded-full overflow-hidden border border-sky-300/20 mt-1.5">
+              <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-blue-600 via-sky-400 to-cyan-100 rounded-full transition-all duration-500"></div>
+            </div>
+          </div>
+          <span id="progressPercent" class="text-xs font-semibold text-sky-200 min-w-[32px] text-right">0%</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Reproductor de música flotante (glassmorphism compacto) -->
+  <div class="fixed left-3 sm:left-5 bottom-20 sm:bottom-20 z-30 flex flex-col items-start gap-2 pointer-events-none">
+    <!-- Panel desplegable para cargar canción o pegar URL -->
+    <div id="musicConfigPanel" class="hidden pointer-events-auto glass-panel rounded-2xl p-3.5 w-72 sm:w-80 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-sky-200">Configurar canción</span>
+        <button id="closeMusicConfigBtn" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded-lg hover:bg-slate-800/70">✕</button>
+      </div>
+
+      <!-- Subir archivo local -->
+      <div>
+        <label class="block text-[11px] text-slate-300 mb-1.5">Subir audio desde tu dispositivo (MP3, WAV, M4A, OGG)</label>
+        <label class="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-sky-600/25 hover:bg-sky-500/35 border border-sky-300/35 text-sky-100 text-xs font-medium cursor-pointer transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Elegir archivo de audio
+          <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+        </label>
+      </div>
+
+      <!-- O pegar URL directa -->
+      <form id="audioUrlForm" class="space-y-1.5">
+        <label for="audioUrlInput" class="block text-[11px] text-slate-300">O pega la URL directa (.mp3 / audio)</label>
+        <div class="flex gap-1.5">
+          <input
+            id="audioUrlInput"
+            type="url"
+            placeholder="https://.../cancion.mp3"
+            class="flex-1 min-w-0 bg-slate-950/70 border border-sky-300/25 rounded-xl px-2.5 py-1.5 text-xs text-sky-100 placeholder-slate-400 focus:outline-none focus:border-sky-400"
+          />
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition-colors">
+            Cargar
+          </button>
+        </div>
+      </form>
+
+      <p id="musicStatusHint" class="text-[10px] text-slate-400 leading-snug">
+        Consejo: también puedes pegar un enlace fijo en <code class="text-sky-300">URL_CANCION_DEFECTO</code> dentro del código HTML.
+      </p>
+    </div>
+
+    <!-- Barra compacta del reproductor -->
+    <div class="glass-panel rounded-2xl px-3 py-2 pointer-events-auto flex items-center gap-2.5 max-w-[92vw]">
+      <button
+        id="playPauseBtn"
+        type="button"
+        title="Reproducir o pausar canción"
+        class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 hover:from-sky-400 hover:to-blue-600 text-white flex items-center justify-center shadow-md border border-sky-300/35 shrink-0 transition-transform active:scale-95"
+      >
+        <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+        </svg>
+      </button>
+
+      <div id="eqVisualizer" class="flex items-end gap-[2px] h-4 w-4 shrink-0" aria-hidden="true">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </div>
+
+      <div class="min-w-0 max-w-[130px] sm:max-w-[165px]">
+        <p id="trackTitle" class="text-[11px] font-medium text-sky-100 truncate">Sin canción cargada</p>
+        <input
+          id="audioSeekBar"
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          class="w-full h-1 accent-sky-400 bg-slate-800 rounded-lg cursor-pointer block mt-1"
+        />
+      </div>
+
+      <input
+        id="volumeSlider"
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value="0.7"
+        title="Volumen"
+        class="hidden sm:block w-14 h-1 accent-sky-300 bg-slate-800 rounded-lg cursor-pointer"
+      />
+
+      <button
+        id="openMusicConfigBtn"
+        type="button"
+        title="Agregar o cambiar canción"
+        class="px-2.5 py-1.5 rounded-xl bg-slate-900/75 hover:bg-sky-900/60 border border-sky-300/25 text-sky-200 text-xs font-medium shrink-0 transition-colors"
+      >
+        ♪
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal elegante para mostrar el mensaje oculto de la rosa -->
+  <div
+    id="messageModal"
+    class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="modal-card relative w-full max-w-lg rounded-3xl bg-gradient-to-b from-[#0b1f47] to-[#040c21] border border-sky-300/40 shadow-[0_25px_65px_-12px_rgba(0,0,0,0.92),0_0_40px_rgba(56,189,248,0.2)] p-6 sm:p-8 text-center overflow-hidden">
+      <!-- Resplandor superior -->
+      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-48 bg-sky-400/20 blur-3xl rounded-full pointer-events-none"></div>
+
+      <!-- Botón Cerrar -->
+      <button
+        id="closeModalBtn"
+        type="button"
+        aria-label="Cerrar mensaje"
+        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/70 hover:bg-sky-900/60 text-slate-300 hover:text-white border border-sky-300/25 flex items-center justify-center transition-colors"
+      >
+        ✕
+      </button>
+
+      <div class="relative z-10">
+        <span class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-300/30 text-sky-200 text-2xl mb-3 shadow-inner">
+          🌹
+        </span>
+        <h2 id="modalTitle" class="font-serif-elegant text-2xl sm:text-3xl font-semibold text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-100 to-sky-300">
+          Rosa Azul #1 de 200
+        </h2>
+        <p id="modalMessage" class="font-serif-elegant italic text-xl sm:text-2xl text-sky-50/95 leading-relaxed my-5 px-2">
+          “…”
+        </p>
+        <p id="modalMeta" class="text-xs text-sky-300/80 mb-6 tracking-wide">
+          0 palabras
+        </p>
+
+        <div class="flex items-center justify-center gap-2 sm:gap-3">
+          <button id="prevRoseBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-sky-900/60 text-sky-100 text-xs sm:text-sm border border-sky-300/20 transition-colors">
+            ← Anterior
+          </button>
+          <button id="nextRandomBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-600 text-white text-xs sm:text-sm font-medium border border-sky-300/35 shadow-md transition-colors">
+            Otra al azar
+          </button>
+          <button id="nextRoseBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-sky-900/60 text-sky-100 text-xs sm:text-sm border border-sky-300/20 transition-colors">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tooltip flotante al pasar el mouse sobre una rosa -->
+  <div
+    id="hoverTooltip"
+    class="fixed z-30 pointer-events-none px-2.5 py-1 rounded-lg bg-slate-950/90 border border-sky-300/35 text-[11px] font-medium text-sky-100 shadow-lg opacity-0 -translate-x-1/2 -translate-y-full -mt-2 transition-opacity duration-150"
+  ></div>
+
+  <!-- Barra inferior de controles -->
+  <div class="fixed bottom-3 sm:bottom-5 left-3 right-3 z-20 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Acciones principales -->
+      <div class="glass-panel rounded-2xl p-1.5 pointer-events-auto flex items-center gap-1.5">
+        <button
+          id="randomRoseBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-600 text-white text-xs sm:text-sm font-medium transition-all border border-sky-300/35 shadow-md"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+          Rosa aleatoria
+        </button>
+
+        <button
+          id="autoRotateBtn"
+          type="button"
+          title="Activar o pausar auto-giro 360°"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 text-sky-100 text-xs sm:text-sm font-medium transition-colors border border-sky-300/35"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 109 9m-9-9v3m0-3l3 3m-3-3l-3 3" />
+          </svg>
+          <span class="hidden sm:inline" id="autoRotateLabel">360° Auto</span>
+        </button>
+
+        <button
+          id="replayBloomBtn"
+          type="button"
+          title="Volver a ver la animación de florecimiento"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/70 hover:bg-sky-900/60 text-sky-100 text-xs sm:text-sm font-medium transition-colors border border-sky-300/20"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Florecer</span>
+        </button>
+
+        <button
+          id="resetProgressBtn"
+          type="button"
+          title="Reiniciar progreso guardado"
+          class="px-3 py-2 rounded-xl bg-slate-900/70 hover:bg-rose-950/70 text-slate-300 hover:text-rose-200 text-xs sm:text-sm transition-colors border border-slate-700/70 hover:border-rose-400/35"
+        >
+          Reiniciar
+        </button>
+      </div>
+
+      <!-- Controles de zoom y centrado -->
+      <div class="glass-panel rounded-2xl p-1.5 pointer-events-auto flex items-center gap-1">
+        <button id="zoomOutBtn" type="button" aria-label="Alejar" class="w-9 h-9 rounded-xl bg-slate-900/70 hover:bg-sky-900/60 text-sky-100 border border-sky-300/20 flex items-center justify-center text-lg font-medium transition-colors">−</button>
+        <button id="resetViewBtn" type="button" aria-label="Centrar y restablecer vista 360" class="px-3 h-9 rounded-xl bg-slate-900/70 hover:bg-sky-900/60 text-sky-200 border border-sky-300/20 text-xs font-medium transition-colors">Reset 360°</button>
+        <button id="zoomInBtn" type="button" aria-label="Acercar" class="w-9 h-9 rounded-xl bg-slate-900/70 hover:bg-sky-900/60 text-sky-100 border border-sky-300/20 flex items-center justify-center text-lg font-medium transition-colors">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de confirmación para reiniciar progreso -->
+  <div
+    id="confirmResetModal"
+    class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-card w-full max-w-sm rounded-2xl bg-[#091836] border border-sky-300/35 p-6 text-center shadow-2xl">
+      <h2 class="font-serif-elegant text-2xl text-sky-100 mb-2">¿Reiniciar ramo?</h2>
+      <p class="text-sm text-slate-300 mb-6">
+        Se borrará el registro de las rosas descubiertas y el ramo volverá a florecer desde el centro.
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm transition-colors">
+          Cancelar
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition-colors">
+          Sí, reiniciar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 200 MENSAJES ÚNICOS (máx. 50 palabras por mensaje)
+     * Puedes editar o personalizar cualquiera de ellos fácilmente.
+     * Índice 0 = Rosa #1 ... Índice 199 = Rosa #200
+     * =========================================================================
+     */
+    const mensajesRosas = [
+      // 1 - 20: Amor y ternura
+      "Eres la calma que llega justo cuando el cielo se vuelve más azul.",
+      "Si el silencio tuviera música, sonaría parecido a la paz que me das.",
+      "Tu presencia convierte los días ordinarios en recuerdos que quiero guardar.",
+      "Lo complicado de encontrate es que ahora se lo que significa extrañar a alguien incluso estandi aqui .",
+      "Desde que apareciste, todo lo demas perdio importancia.",
+      "Necesito que seas tu inlcuso cuando ni tu te soportes.",
+      "Naci para darte este amor. es lo unico que importa, tu solo tu..",
+      "No hace falta prometer el universo cuando basta con cuidar el presente.",
+      "Que no lo entiendes mis celulas mi cuerpo es totalmete tuyo.",
+      "Eres como una rosa azul: rara, serena e imposible de olvidar.",
+      "Aceptar que no eres perfecta y amarte aun mas por ello.",
+      "Tu risa tiene el don de acomodar lo que parecía desordenado.",
+      "Caminar contigo hace que cualquier camino desconocido parezca seguro.",
+      "Gracias por ser hogar en medio de los días nublados.",
+      "Hare cualquier cosa por ti.",
+      "Vivir sin ti ya no parece lo mismo.",
+      "Como pudiste cambiar mi manera de ver el mundo.",
+      "A veces las mejores palabras se dicen con un abrazo sin prisa.",
+      "Nunca cambiaria el hecho de haberte conocido.",
+      "Mereces un cariño que te dé alas y, al mismo tiempo, paz.",
+
+      // 21 - 40: Inspiración y fuerza
+      "Incluso en la noche más cerrada, las estrellas siguen cumpliendo su turno.",
+      "Cuando lo sabes simplemente, lo sabes.",
+      "Tu historia todavía tiene capítulos hermosos que ni siquiera imaginas.",
+      "Necesito que sepas que has cambiado mi vida como una ventana a habitación oscura.",
+      "Tienes todo aquello que anhelo.",
+      "La valentía no es no sentir miedo, es avanzar llevándolo de la mano.",
+      "Me has hechizado el cuerpo y alma.",
+      "Descansar también es avanzar cuando el camino se vuelve cuesta arriba.",
+      "Permítete empezar de nuevo cuantas veces tu corazón lo necesite.",
+      "Tus sueños merecen paciencia, constancia y mucha ternura contigo.",
+      "Me enamore de la misma manera en que uno se queda dormido.",
+      "No te compares con nadie; tu luz tiene un tono irrepetible.",
+      "Te esperare. Regresa a mi.",
+      "Confía en lo que has aprendido incluso en los días difíciles.",
+      "La constancia convierte los deseos lejanos en realidades cotidianas.",
+      "Tu amor despierta mi alma.",
+      "No apagues tu brillo por temor a incomodar a quien no quiere ver.",
+      "Eres más resiliente de lo que tus dudas te dejan creer.",
+      "No hay amor sin pecado.",
+      "Amamos mas aquello que perdonamos.",
+
+      // 41 - 60: Amistad y gratitud
+      "Eres alguien increible.",
+      "A lo lejor puedo escuchar tu voz.",
+      "No soy perfecto pero tu eres una diosa.",
+      "Algun dia seran reales.",
+      "No me hundo al pensar en ti me elevo.",
+      "Solo se que te soy leal.",
+      "Hay abrazos que ordenan el corazón en cuestión de segundos.",
+      "La distancia nunca enfría un cariño que se cuida con respeto.",
+      "Gracias por celebrar mis alegrías como si fueran también tuyas.",
+      "Un dia solo tu y yo.",
+      "A veces me pongo celoso.",
+      "Me encanta echuchar tu voz.",
+      "Tus bromas me hacen el dia completo.",
+      "Ojalá siempre encuentres mesas llenas de risa y buena compañía.",
+      "La gratitud transforma lo que ya tenemos en más que suficiente.",
+      "Qué bonito es saber que hay almas con las que se puede ser uno mismo.",
+      "Gracias por ser luz discreta en los momentos de incertidumbre.",
+      "Los recuerdos compartidos son el álbum favorito de la memoria.",
+      "Un consejo dado con cariño puede cambiar el rumbo de un día.",
+      "Eres mi unico amor.",
+
+      // 61 - 80: Poesía nocturna y serenidad
+      "Bajo el cielo de zafiro, cada pensamiento encuentra su lugar.",
+      "La luna nos recuerda que incluso las fases incompletas son hermosas.",
+      "El viento de la noche lleva secretos que solo entiende el corazón atento.",
+      "Hay una belleza silenciosa en las cosas que no necesitan presumirse.",
+      "Como tinta azul sobre papel blanco, tu recuerdo deja una huella suave.",
+      "El agua tranquila refleja el cielo mejor que cualquier espejo.",
+      "En el azul profundo habita la promesa de un mañana más claro.",
+      "Algunas miradas son poemas breves que se leen sin pronunciar sílabas.",
+      "La serenidad llega cuando dejamos de pelear contra el reloj.",
+      "Un suspiro hondo puede abrir ventanas dentro de una mente cansada.",
+      "Las flores azules nos enseñan que lo extraordinario también es delicado.",
+      "El tiempo pasa, pero lo que se vive con el alma permanece.",
+      "Entre el ruido del mundo, tu calma es una melodía inolvidable.",
+      "Cada estrella es un recordatorio de que la oscuridad no es absoluta.",
+      "La lluvia limpia el aire y prepara la tierra para nuevas raíces.",
+      "Guardar silencio de vez en cuando permite escuchar lo verdaderamente importante.",
+      "El horizonte siempre parece más cerca cuando caminas con esperanza.",
+      "Que tus sueños esta noche sean tan suaves como la brisa marina.",
+      "La belleza genuina nace de la armonía entre lo que sientes y haces.",
+      "Un instante de paz sincera vale más que mil horas de prisa.",
+
+      // 81 - 100: Reflexión y crecimiento interior
+      "Escucha lo que sientes sin juzgarte; cada emoción trae un mensaje.",
+      "Aprender a decir no es una forma valiosa de cuidarte.",
+      "La felicidad no suele llegar de golpe; se construye en detalles diarios.",
+      "Cambia la pregunta de por qué pasó a qué puedo aprender de esto.",
+      "Tu paz mental es una prioridad, no un lujo ocasional.",
+      "Rodéate de espacios donde puedas respirar y ser tú sin máscaras.",
+      "No tienes que tener todas las respuestas hoy; basta con el siguiente paso.",
+      "Perdonar no borra el pasado, pero te libera de cargar su peso.",
+      "Sé tan amable contigo como lo eres con las personas que quieres.",
+      "Las pausas bien elegidas evitan que el alma se agote en el camino.",
+      "Lo que entregas con honestidad siempre encuentra el modo de regresar.",
+      "Cuidar tus pensamientos es como regar un jardín todos los días.",
+      "A veces la mejor respuesta es guardar calma y dejar que el tiempo hable.",
+      "No confundas estar ocupado con estar realmente presente en tu vida.",
+      "La madurez también consiste en elegir en qué batallas vale la pena estar.",
+      "Valora a quien te demuestra cariño con hechos y no solo con palabras.",
+      "Cambiar de opinión al aprender algo nuevo es señal de sabiduría.",
+      "Tu identidad no se define por un tropiezo, sino por cómo te levantas.",
+      "Encuentra belleza en lo imperfecto; allí vive lo auténtico.",
+      "Hoy es un buen día para soltar lo que ya cumplió su ciclo.",
+
+      // 101 - 120: Dulzura y buenos deseos
+      "Deseo que tu mañana empiece con un café tibio y buenas noticias.",
+      "Que siempre tengas una canción favorita para acompañar tus viajes.",
+      "Ojalá la vida te sorprenda pronto con algo que llevabas tiempo esperando.",
+      "Te deseo días ligeros, risas sinceras y noches de descanso profundo.",
+      "Que nunca te falte curiosidad para descubrir lugares y libros nuevos.",
+      "Que el azar te cruce con personas amables en el momento exacto.",
+      "Mereces sentir orgullo por la persona que te estás convirtiendo.",
+      "Que tus proyectos florezcan con la fuerza serena de la primavera.",
+      "Deseo que hoy encuentres al menos tres motivos para sonreír.",
+      "Que la suerte te acompañe, pero que tu constancia haga la magia.",
+      "Que siempre exista una mano dispuesta a sostenerte si tropiezas.",
+      "Ojalá nunca pierdas esa capacidad de asombrarte ante lo sencillo.",
+      "Que tus esfuerzos encuentren caminos abiertos y puertas generosas.",
+      "Deseo que el miedo se haga pequeño y la confianza crezca cada día.",
+      "Que tus planes se alineen con aquello que te da verdadera paz.",
+      "Que la ternura esté presente en tus palabras y en quienes te rodean.",
+      "Ojalá cada despedida sea solo el inicio de algo todavía mejor.",
+      "Que tengas salud, tiempo libre y buena compañía para disfrutarlo.",
+      "Que tus noches estén llenas de calma y tus días de propósito.",
+      "Siempre hay tiempo para crear un recuerdo nuevo y luminoso.",
+
+      // 121 - 140: Esperanza y luz
+      "Amar es elegirte cada día, incluso en los silencios donde no hacen falta palabras.",
+      "No importa cuántas vueltas dé el mundo, mi lugar favorito siempre eres tú.",
+      "En tu voz encontré la calma que ni el mar más quieto me había dado.",
+      "Si volviera a nacer mil veces, en todas te buscaría con los mismos ojos.",
+      "Tu risa es el atajo más corto hacia mi mejor versión.",
+      "Me enamoré de tu forma de mirar, como si supieras leer lo que callo.",
+      "Eres mi casualidad más bonita y la certeza que más cuido.",
+      "A tu lado hasta los días grises aprenden a vestirse de cielo azul.",
+      "No te quiero por lo que eres, sino por lo que soy cuando me miras.",
+      "Guardar tu nombre en el pecho es mi forma favorita de tener hogar.",
+      "Hay abrazos que duran segundos y se quedan viviendo toda la vida.",
+      "Gracias por hacer que el tiempo pase despacio cuando estamos juntos.",
+      "Si el amor tuviera un idioma, sonaría exactamente como tu risa.",
+      "Me gusta pensarte antes de dormir, como quien acomoda una estrella.",
+      "Eres el detalle que nunca pedí y el regalo que más agradezco.",
+      "En cada plan que imagino, tu mano siempre va entrelazada con la mía.",
+      "No hace falta prometer eternidades cuando cada instante contigo ya lo parece.",
+      "Tu cariño me enseñó que lo más fuerte también puede ser lo más tierno.",
+      "Donde sea que vayas, mi corazón ya conoce el camino de regreso a ti.",
+      "Si el mundo se apaga, yo sigo buscándote en el mismo latido.",
+
+      // 141 - 160: Poemas breves sobre el azul
+      "Azul como el mar que abraza la orilla sin pedir nada a cambio.",
+      "Azul como la tinta con la que se escriben las cartas sinceras.",
+      "Azul como el instante exacto en que el día saluda a la noche.",
+      "Una rosa azul no necesita parecerse a las demás para ser perfecta.",
+      "En el silencio del zafiro reposan los sueños más valientes.",
+      "El celeste del amanecer anuncia que la vida vuelve a empezar.",
+      "Como un pétalo flotando en el agua, así de suave es el cariño honesto.",
+      "Cada tono de azul guarda un matiz distinto de calma y profundidad.",
+      "La noche viste de azul medianoche para recordarnos descansar el alma.",
+      "En tu jardín interior siempre puedes plantar una nueva esperanza.",
+      "Las olas van y vuelven, como las ganas sinceras de estar bien.",
+      "Un cielo despejado invita a mirar más allá de las preocupaciones.",
+      "El azul es el color de la confianza que se construye sin prisas.",
+      "Como estrella sobre terciopelo azul, así brilla un corazón genuino.",
+      "Que el azul de esta rosa te recuerde lo valioso que eres.",
+      "Entre el cielo y el océano existe un espacio infinito para soñar.",
+      "La serenidad tiene el color del agua quieta al caer la tarde.",
+      "Una flor rara florece mejor cuando es cuidada con paciencia.",
+      "El viento azul del anochecer trae alivio para los pensamientos largos.",
+      "En cada pétalo se esconde un deseo bueno enviado para ti.",
+
+      // 161 - 180: Detalles cotidianos y sabiduría
+      "Lizbeth, eres mi parte favorita del día y la razón más bonita por la que sonrío sin darme cuenta.",
+      "Te quiero tanto, Lizbeth, que hasta mi silencio se llena de tu nombre cuando pienso en ti.",
+      "Si pudiera elegir mil vidas distintas, en las mil volvería a buscarte a ti, Lizbeth.",
+      "Contigo, Lizbeth, entendí que el amor verdadero no hace ruido, pero lo ilumina absolutamente todo.",
+      "Te amo 3000, hoy, mañana y en todas las líneas de tiempo posibles.",
+      "No necesito una armadura indestructible cuando tu abrazo es el lugar donde más seguro me siento.",
+      "Incluso en un multiverso infinito, en cada universo te volvería a elegir a ti.",
+      "Eres mi persona favorita en esta Tierra y en la Tierra-616.",
+      "No hace falta magia para sentir que contigo cada momento se vuelve completamente real.",
+      "Contigo no necesito el Guantelete del Infinito; ya tengo todo lo que quiero en mis brazos.", 
+      "Me encanta perderme contigo incluso cuando el mundo está de cabeza.",
+      "Eres mi escudo, mi hogar y la mejor razón para no rendirme nunca.",
+      "Puedes estar lejos, pero siempre serás mi razón favorita para volver.",
+      "Tú eres la única luz capaz de iluminar hasta la noche más oscura de mi ciudad.",
+      "Correría hasta el final del tiempo solo para regalarte un abrazo un segundo antes.",
+      "Eres mi propia Kryptonita: me desarmas con una sola mirada y aun así no quiero huir.",
+      "Contigo entendí que el amor es la fuerza más grande y valiente que existe.",
+      "No necesito el Lazo de la Verdad para saber que te quiero con el alma.",
+      "Como el océano en calma, mi corazón encuentra paz donde quiera que estén tus ojos.",
+      "Entre leyendas y universos enteros, mi historia favorita siempre será la nuestra.",
+
+      // 181 - 200: Cierre luminoso del ramo
+      "Llegaste casi al final del ramo, pero lo mejor sigue estando en ti.",
+      "Que nunca te falte valor para elegir aquello que te da paz.",
+      "Recuerda que eres una persona única en un universo inmenso.",
+      "Tu camino tiene sentido incluso en los tramos donde aún no ves claro.",
+      "Gracias por regalarte este momento de pausa entre rosas azules.",
+      "Que cada vez que vuelvas a abrir una rosa, encuentres calma.",
+      "Lleva contigo la certeza de que siempre puedes volver a empezar.",
+      "Tu historia merece ser contada con orgullo, ternura y esperanza.",
+      "No olvides respirar profundo cuando el mundo vaya demasiado rápido.",
+      "Siempre habrá belleza esperando a ser descubierta por tus ojos.",
+      "Que tu corazón siga siendo valiente sin perder su suavidad.",
+      "Agradece quién fuiste ayer y abraza con ilusión quién eres hoy.",
+      "Las cosas buenas tardan un poco porque valen la pena.",
+      "Tu presencia en el mundo hace una diferencia más grande de lo que crees.",
+      "Que el azul sereno de este ramo te acompañe toda la semana.",
+      "Nunca es tarde para aprender algo nuevo o cambiar de rumbo.",
+      "Conserva la calma en la mente y la gratitud en el pecho.",
+      "Eres digno de alegría, descanso, respeto y cariño sincero.",
+      "Gracias por cuidar de tu espíritu leyendo estas palabras.",
+      "Has encontrado la rosa 200: que tu vida sea tan hermosa e inolvidable como este ramo."
+    ];
+
+    const TOTAL_ROSES = 200;
+    const STORAGE_KEY = 'ramo_200_rosas_azules_v1';
+
+    /**
+     * Si vas a subir este archivo a GitHub Pages o compartirlo, pega aquí
+     * la URL directa de tu canción (ejemplo: "https://misitio.com/cancion.mp3").
+     */
+    const URL_CANCION_DEFECTO = "https://img.pixelvault.dev/playground/tmp_8tjjv3xye46q.mp3";
+    const NOMBRE_CANCION_DEFECTO = "Canción";
+
+    // =========================================================================
+    // CONFIGURACIÓN DEL LIENZO Y ESTADO 3D
+    // =========================================================================
+    const canvas = document.getElementById('bouquetCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const counterText = document.getElementById('counterText');
+    const progressBar = document.getElementById('progressBar');
+    const progressPercent = document.getElementById('progressPercent');
+    const hoverTooltip = document.getElementById('hoverTooltip');
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+
+    const randomRoseBtn = document.getElementById('randomRoseBtn');
+    const autoRotateBtn = document.getElementById('autoRotateBtn');
+    const autoRotateLabel = document.getElementById('autoRotateLabel');
+    const replayBloomBtn = document.getElementById('replayBloomBtn');
+    const resetProgressBtn = document.getElementById('resetProgressBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const resetViewBtn = document.getElementById('resetViewBtn');
+
+    // Elementos del reproductor de música
+    const bgAudio = document.getElementById('bgAudio');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const eqVisualizer = document.getElementById('eqVisualizer');
+    const trackTitle = document.getElementById('trackTitle');
+    const audioSeekBar = document.getElementById('audioSeekBar');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const openMusicConfigBtn = document.getElementById('openMusicConfigBtn');
+    const closeMusicConfigBtn = document.getElementById('closeMusicConfigBtn');
+    const musicConfigPanel = document.getElementById('musicConfigPanel');
+    const audioFileInput = document.getElementById('audioFileInput');
+    const audioUrlForm = document.getElementById('audioUrlForm');
+    const audioUrlInput = document.getElementById('audioUrlInput');
+    const musicStatusHint = document.getElementById('musicStatusHint');
+
+    // Modales
+    const messageModal = document.getElementById('messageModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalMeta = document.getElementById('modalMeta');
+    const prevRoseBtn = document.getElementById('prevRoseBtn');
+    const nextRoseBtn = document.getElementById('nextRoseBtn');
+    const nextRandomBtn = document.getElementById('nextRandomBtn');
+
+    const confirmResetModal = document.getElementById('confirmResetModal');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+    let discoveredSet = new Set();
+    let currentRoseIndex = null;
+    let hoveredRose = null;
+
+    // Dimensiones lógicas
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Cámara 3D (rotación yaw 360°, inclinación pitch, zoom y centrado)
+    const camera = {
+      yaw: 0,
+      targetYaw: 0,
+      pitch: 0.24,
+      targetPitch: 0.24,
+      minPitch: -0.95,
+      maxPitch: 1.38,
+      zoom: 1,
+      targetZoom: 1,
+      minZoom: 0.6,
+      maxZoom: 3.0,
+      focal: 900
+    };
+
+    let autoRotate = true;
+    let isDragging = false;
+    let dragMoved = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let startYaw = 0;
+    let startPitch = 0;
+    let initialPinchDist = null;
+    let initialPinchZoom = 1;
+
+    // Animación de florecimiento
+    let bloomStartTime = performance.now();
+    // Lista proyectada para hit-test exacto en cualquier ángulo 3D
+    let projectedRoses = [];
+    // GENERACIÓN DE LAS 200 ROSAS EN ESPIRAL FILOTÁXICA (ÁNGULO DORADO)
+    // =========================================================================
+    // PROYECCIÓN 3D Y GENERACIÓN DEL RAMO 360° (200 ROSAS, HOJAS, TALLOS, PAPEL)
+    // =========================================================================
+    const roses3D = [];
+    const leaves3D = [];
+    const stems3D = [];
+    const paperSheets3D = [];
+    const ribbonRing3D = [];
+    const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+    const rosePalettes = [
+      { outer: '#0f2a6b', mid: '#1d4ed8', inner: '#60a5fa', highlight: '#dbeafe' },
+      { outer: '#0c2357', mid: '#2563eb', inner: '#38bdf8', highlight: '#e0f2fe' },
+      { outer: '#142d73', mid: '#1e40af', inner: '#7dd3fc', highlight: '#f0f9ff' },
+      { outer: '#0d2e6e', mid: '#0284c7', inner: '#38bdf8', highlight: '#e0f2fe' },
+      { outer: '#102154', mid: '#1d4ed8', inner: '#93c5fd', highlight: '#eff6ff' }
+    ];
+
+    function project3D(x, y, z) {
+      const cy = Math.cos(camera.yaw);
+      const sy = Math.sin(camera.yaw);
+      const cp = Math.cos(camera.pitch);
+      const sp = Math.sin(camera.pitch);
+
+      // Rotación horizontal 360° (yaw en eje Y)
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      // Rotación vertical (pitch en eje X)
+      const y2 = y * cp - z1 * sp;
+      const z2 = y * sp + z1 * cp;
+
+      const baseScale = Math.min(viewW / 690, viewH / 710, 1.15) * camera.zoom;
+      const dist = camera.focal;
+      const persp = dist / Math.max(180, dist + z2);
+      const sx = viewW / 2 + x1 * baseScale * persp;
+      const syScreen = viewH / 2 + y2 * baseScale * persp;
+
+      return { x: sx, y: syScreen, z: z2, scale: baseScale * persp };
+    }
+
+    function initRoses() {
+      roses3D.length = 0;
+      const domeRadius = 185;
+      const domeCenterY = -65;
+
+      // Distribución en casquete esférico (Fibonacci) para un ramo 3D denso y visible desde 360°
+      for (let i = 0; i < TOTAL_ROSES; i++) {
+        const t = (i + 0.5) / TOTAL_ROSES;
+        // Cubre desde la cima (phi=0) hasta un poco más abajo del ecuador (~104°)
+        const phi = Math.acos(1 - t * 1.24);
+        const theta = i * GOLDEN_ANGLE;
+
+        const r = domeRadius + Math.sin(i * 17.3) * 4;
+        const x = r * Math.sin(phi) * Math.cos(theta);
+        const y = domeCenterY - r * Math.cos(phi) * 0.84;
+        const z = r * Math.sin(phi) * Math.sin(theta);
+
+        roses3D.push({
+          id: i + 1,
+          x, y, z,
+          radius: 21.5 + (1 - t) * 4.5,
+          rotation: theta + i * 0.41,
+          bloomDelay: t * 1.45,
+          bloomScale: 0,
+          hoverScale: 1,
+          palette: rosePalettes[i % rosePalettes.length]
+        });
+      }
+    }
+
+    function initLeaves() {
+      leaves3D.length = 0;
+      const count = 28;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const innerR = 165;
+        const outerR = 238 + (i % 2) * 14;
+        leaves3D.push({
+          x1: Math.cos(a) * innerR,
+          y1: -28 + (i % 3) * 8,
+          z1: Math.sin(a) * innerR,
+          x2: Math.cos(a) * outerR,
+          y2: -8 + (i % 2) * 18,
+          z2: Math.sin(a) * outerR,
+          angle: a
+        });
+      }
+    }
+
+    function initStemsAndWrap3D() {
+      stems3D.length = 0;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const rTop = 36 + (i % 3) * 18;
+        const rBot = 14 + (i % 3) * 6;
+        stems3D.push({
+          x1: Math.cos(a) * rTop,
+          y1: 20,
+          z1: Math.sin(a) * rTop,
+          x2: Math.cos(a + 0.08) * rBot,
+          y2: 265 + (i % 3) * 6,
+          z2: Math.sin(a + 0.08) * rBot,
+          color: i % 2 === 0 ? '#0d4f4e' : '#14532d'
+        });
+      }
+
+      // Pétalos de papel envoltorio translúcido en 360° (dos capas)
+      paperSheets3D.length = 0;
+      const layers = 14;
+      for (let i = 0; i < layers; i++) {
+        const a1 = (i / layers) * Math.PI * 2;
+        const a2 = a1 + (Math.PI * 2) / layers * 1.18;
+        const topR = i % 2 === 0 ? 228 : 206;
+        const midR = 46;
+        const topY = i % 2 === 0 ? -105 : -72;
+        const botY = 185;
+        paperSheets3D.push({
+          p1: { x: Math.cos(a1) * midR, y: botY, z: Math.sin(a1) * midR },
+          p2: { x: Math.cos(a1) * topR, y: topY, z: Math.sin(a1) * topR },
+          p3: { x: Math.cos(a2) * topR, y: topY + (i % 2 === 0 ? -14 : 8), z: Math.sin(a2) * topR },
+          p4: { x: Math.cos(a2) * midR, y: botY, z: Math.sin(a2) * midR },
+          isPearl: i % 2 === 1
+        });
+      }
+
+      // Anillo del listón plateado / azul rey en 3D
+      ribbonRing3D.length = 0;
+      const segs = 28;
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        ribbonRing3D.push({ x: Math.cos(a) * 48, y: 175, z: Math.sin(a) * 48 });
+      }
+    }
+
+    // Luciérnagas / destellos mágicos flotantes
+    const sparkles = [];
+    function initSparkles() {
+      sparkles.length = 0;
+      for (let i = 0; i < 65; i++) {
+        sparkles.push({
+          x: (Math.random() - 0.5) * 900,
+          y: (Math.random() - 0.5) * 760,
+          size: 0.9 + Math.random() * 2.4,
+          speedY: -0.18 - Math.random() * 0.32,
+          driftAmp: 12 + Math.random() * 22,
+          driftSpeed: 0.4 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.25 + Math.random() * 0.7
+        });
+      }
+    }
+
+    // Dibuja una rosa azul detallada en coordenadas de pantalla proyectadas
+    function drawRoseProjected(ctx, rose, px, py, scale, isHovered, isDiscovered) {
+      const r = rose.radius * scale;
+      if (r <= 0.6) return;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rose.rotation + camera.yaw * 0.25);
+
+      if (isHovered) {
+        ctx.shadowColor = '#7dd3fc';
+        ctx.shadowBlur = 20;
+      } else if (isDiscovered) {
+        ctx.shadowColor = 'rgba(254, 240, 138, 0.55)';
+        ctx.shadowBlur = 10;
+      }
+
+      const p = rose.palette;
+
+      // Función auxiliar para dibujar un pétalo en forma de copa/corazón suave
+      const drawPetal = (radius, widthAngle, fill, stroke, strokeW) => {
+        const w = radius * widthAngle;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-w, -radius * 0.35, -w * 1.12, -radius * 0.92, 0, -radius);
+        ctx.bezierCurveTo(w * 1.12, -radius * 0.92, w, -radius * 0.35, 0, 0);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = strokeW;
+          ctx.stroke();
+        }
+      };
+
+      // Sombra suave debajo de la flor para separarla de las vecinas
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+      ctx.beginPath();
+      ctx.arc(0, r * 0.12, r * 0.98, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Capa 1: 5 pétalos exteriores grandes con borde sutil iluminado
+      const outerStroke = isHovered
+        ? '#f0f9ff'
+        : isDiscovered
+          ? 'rgba(254, 240, 138, 0.85)'
+          : 'rgba(186, 230, 253, 0.42)';
+      const outerFill = isDiscovered ? '#0369a1' : p.outer;
+
+      for (let i = 0; i < 5; i++) {
+        ctx.save();
+        ctx.rotate((i / 5) * Math.PI * 2);
+        const grad = ctx.createRadialGradient(0, -r * 0.3, r * 0.08, 0, -r * 0.72, r * 0.65);
+        grad.addColorStop(0, '#071436');
+        grad.addColorStop(0.55, outerFill);
+        grad.addColorStop(1, isDiscovered ? '#38bdf8' : p.mid);
+        drawPetal(r * 1.06, 0.72, grad, outerStroke, isHovered ? 1.5 : 0.75);
+        ctx.restore();
+      }
+
+      ctx.shadowBlur = 0;
+
+      // Capa 2: 5 pétalos medios alternados con contraste de profundidad
+      for (let i = 0; i < 5; i++) {
+        ctx.save();
+        ctx.rotate((i / 5) * Math.PI * 2 + 0.62);
+        const grad = ctx.createRadialGradient(0, -r * 0.2, r * 0.05, 0, -r * 0.58, r * 0.55);
+        grad.addColorStop(0, '#0b1e4d');
+        grad.addColorStop(0.6, isDiscovered ? '#0284c7' : p.mid);
+        grad.addColorStop(1, isDiscovered ? '#bae6fd' : p.inner);
+        drawPetal(r * 0.82, 0.66, grad, 'rgba(224, 242, 254, 0.38)', 0.65);
+        ctx.restore();
+      }
+
+      // Capa 3: 4 pétalos internos que envuelven el capullo
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.rotate((i / 4) * Math.PI * 2 + 0.3);
+        const grad = ctx.createRadialGradient(0, -r * 0.1, 0, 0, -r * 0.42, r * 0.42);
+        grad.addColorStop(0, '#102a6b');
+        grad.addColorStop(0.65, isDiscovered ? '#38bdf8' : p.inner);
+        grad.addColorStop(1, isDiscovered ? '#fef9c3' : p.highlight);
+        drawPetal(r * 0.58, 0.62, grad, 'rgba(240, 249, 255, 0.52)', 0.6);
+        ctx.restore();
+      }
+
+      // Capa 4: Centro en espiral cerrado (característico de una rosa)
+      ctx.strokeStyle = isDiscovered ? '#fef08a' : p.highlight;
+      ctx.lineWidth = Math.max(0.9, r * 0.075);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let t = 0; t < Math.PI * 3.1; t += 0.22) {
+        const sr = r * 0.024 * t;
+        const sx = Math.cos(t) * sr;
+        const sy = Math.sin(t) * sr;
+        if (t === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Punto de luz en el corazón del capullo
+      ctx.fillStyle = isDiscovered ? '#fef9c3' : '#f0f9ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (isDiscovered ? 0.095 : 0.06), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawSparkles(ctx, timeSec) {
+      ctx.save();
+      ctx.translate(viewW / 2, viewH / 2);
+      for (const s of sparkles) {
+        s.y += s.speedY;
+        if (s.y < -390) s.y = 390;
+
+        const sx = s.x + Math.sin(timeSec * s.driftSpeed + s.phase) * s.driftAmp;
+        const pulse = 0.4 + 0.6 * Math.sin(timeSec * 2.4 + s.phase);
+        const alpha = s.alpha * pulse;
+
+        ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(sx, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.size > 2) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.8})`;
+          ctx.beginPath();
+          ctx.arc(sx, s.y, s.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function easeOutBack(x) {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    }
+
+    function findRoseAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+
+      // Recorrer de adelante hacia atrás según el z-sorting actual
+      for (let i = projectedRoses.length - 1; i >= 0; i--) {
+        const item = projectedRoses[i];
+        const dx = px - item.sx;
+        const dy = py - item.sy;
+        const hitR = item.rose.radius * item.drawScale * 0.96;
+        if (dx * dx + dy * dy <= hitR * hitR) {
+          return item.rose;
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // BUCLE PRINCIPAL 3D CON Z-SORTING (PAINTER'S ALGORITHM)
+    // =========================================================================
+    function render(now) {
+      const timeSec = now / 1000;
+      const elapsedBloom = (now - bloomStartTime) / 1000;
+
+      // Auto-giro 360° suave cuando no está arrastrando
+      if (autoRotate && !isDragging) {
+        camera.targetYaw += 0.0045;
+      }
+
+      // Interpolación suave de cámara
+      camera.yaw += (camera.targetYaw - camera.yaw) * 0.12;
+      camera.pitch += (camera.targetPitch - camera.pitch) * 0.12;
+      camera.zoom += (camera.targetZoom - camera.zoom) * 0.12;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      // Resplandor ambiental
+      const bgGlow = ctx.createRadialGradient(viewW / 2, viewH / 2 - 30, 20, viewW / 2, viewH / 2 - 30, Math.max(viewW, viewH) * 0.48);
+      bgGlow.addColorStop(0, 'rgba(37, 99, 235, 0.24)');
+      bgGlow.addColorStop(0.5, 'rgba(14, 116, 144, 0.08)');
+      bgGlow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      drawSparkles(ctx, timeSec);
+
+      const drawQueue = [];
+      projectedRoses = [];
+
+      // 1. Proyectar papel envoltorio 3D
+      for (const sheet of paperSheets3D) {
+        const a = project3D(sheet.p1.x, sheet.p1.y, sheet.p1.z);
+        const b = project3D(sheet.p2.x, sheet.p2.y, sheet.p2.z);
+        const c = project3D(sheet.p3.x, sheet.p3.y, sheet.p3.z);
+        const d = project3D(sheet.p4.x, sheet.p4.y, sheet.p4.z);
+        const avgZ = (a.z + b.z + c.z + d.z) * 0.25;
+        drawQueue.push({ type: 'paper', z: avgZ, pts: [a, b, c, d], isPearl: sheet.isPearl });
+      }
+
+      // 2. Proyectar tallos 3D
+      for (const st of stems3D) {
+        const a = project3D(st.x1, st.y1, st.z1);
+        const b = project3D(st.x2, st.y2, st.z2);
+        drawQueue.push({ type: 'stem', z: (a.z + b.z) * 0.5, a, b, color: st.color });
+      }
+
+      // 3. Proyectar hojas verde azulado 3D
+      for (const lf of leaves3D) {
+        const a = project3D(lf.x1, lf.y1, lf.z1);
+        const b = project3D(lf.x2, lf.y2, lf.z2);
+        drawQueue.push({ type: 'leaf', z: (a.z + b.z) * 0.5, a, b });
+      }
+
+      // 4. Proyectar las 200 rosas azules 3D
+      for (const rose of roses3D) {
+        const rawProgress = Math.max(0, Math.min(1, (elapsedBloom - rose.bloomDelay) / 0.72));
+        rose.bloomScale = rawProgress === 0 ? 0 : easeOutBack(rawProgress);
+
+        const isHovered = hoveredRose && hoveredRose.id === rose.id;
+        const targetHover = isHovered ? 1.24 : 1;
+        rose.hoverScale += (targetHover - rose.hoverScale) * 0.22;
+
+        const p = project3D(rose.x, rose.y, rose.z);
+        const drawScale = p.scale * rose.bloomScale * rose.hoverScale;
+
+        drawQueue.push({ type: 'rose', z: p.z, rose, sx: p.x, sy: p.y, drawScale, isHovered });
+      }
+
+      // 5. Ordenar todo por profundidad (más lejos primero, más cerca al final)
+      drawQueue.sort((a, b) => b.z - a.z);
+
+      for (const item of drawQueue) {
+        if (item.type === 'paper') {
+          const [a, b, c, d] = item.pts;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.lineTo(c.x, c.y);
+          ctx.lineTo(d.x, d.y);
+          ctx.closePath();
+          ctx.fillStyle = item.isPearl ? 'rgba(226, 232, 240, 0.16)' : 'rgba(13, 30, 74, 0.72)';
+          ctx.fill();
+          ctx.strokeStyle = item.isPearl ? 'rgba(241, 245, 249, 0.35)' : 'rgba(125, 211, 252, 0.22)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        } else if (item.type === 'stem') {
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = Math.max(2, 4.2 * ((item.a.scale + item.b.scale) * 0.5));
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(item.a.x, item.a.y);
+          ctx.lineTo(item.b.x, item.b.y);
+          ctx.stroke();
+        } else if (item.type === 'leaf') {
+          const dx = item.b.x - item.a.x;
+          const dy = item.b.y - item.a.y;
+          const len = Math.hypot(dx, dy);
+          const ang = Math.atan2(dy, dx);
+          ctx.save();
+          ctx.translate(item.a.x, item.a.y);
+          ctx.rotate(ang);
+          const grad = ctx.createLinearGradient(0, 0, len, 0);
+          grad.addColorStop(0, '#083344');
+          grad.addColorStop(0.6, '#0f766e');
+          grad.addColorStop(1, '#2dd4bf');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(len * 0.45, -11 * item.a.scale, len, 0);
+          ctx.quadraticCurveTo(len * 0.45, 11 * item.a.scale, 0, 0);
+          ctx.fill();
+          ctx.restore();
+        } else if (item.type === 'rose') {
+          projectedRoses.push(item);
+          drawRoseProjected(ctx, item.rose, item.sx, item.sy, item.drawScale, item.isHovered, discoveredSet.has(item.rose.id));
+        }
+      }
+
+      // 6. Dibujar anillo y moño del listón plateado / azul rey en 3D
+      const bowCenter = project3D(0, 175, 50);
+      ctx.save();
+      ctx.lineWidth = Math.max(4, 15 * bowCenter.scale);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      for (let i = 0; i < ribbonRing3D.length; i++) {
+        const pt = project3D(ribbonRing3D[i].x, ribbonRing3D[i].y, ribbonRing3D[i].z);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Moño frontal si está mirando al frente
+      if (bowCenter.z < 120) {
+        const s = bowCenter.scale;
+        ctx.translate(bowCenter.x, bowCenter.y);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(-22 * s, -4 * s, 20 * s, 10 * s, -0.35, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(22 * s, -4 * s, 20 * s, 10 * s, 0.35, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, 0, 9 * s, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+      requestAnimationFrame(render);
+    }
+
+    // =========================================================================
+    // EVENTOS DE ROTACIÓN 360° (MOUSE, RUEDA, TÁCTIL Y PINCH-ZOOM)
+    // =========================================================================
+    function resizeCanvas() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = viewW * dpr;
+      canvas.height = viewH * dpr;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isDragging = true;
+      dragMoved = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      startYaw = camera.targetYaw;
+      startPitch = camera.targetPitch;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (isDragging) {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 5) dragMoved = true;
+        if (dragMoved) {
+          camera.targetYaw = startYaw + dx * 0.0095;
+          camera.targetPitch = Math.max(camera.minPitch, Math.min(camera.maxPitch, startPitch + dy * 0.007));
+          hoverTooltip.style.opacity = '0';
+          return;
+        }
+      }
+
+      if (messageModal.classList.contains('active') || confirmResetModal.classList.contains('active')) {
+        hoverTooltip.style.opacity = '0';
+        return;
+      }
+
+      const found = findRoseAt(e.clientX, e.clientY);
+      hoveredRose = found;
+      if (found) {
+        canvas.style.cursor = 'pointer';
+        hoverTooltip.textContent = `Rosa #${found.id}${discoveredSet.has(found.id) ? ' ✓' : ''}`;
+        hoverTooltip.style.left = `${e.clientX}px`;
+        hoverTooltip.style.top = `${e.clientY}px`;
+        hoverTooltip.style.opacity = '1';
+      } else {
+        canvas.style.cursor = isDragging ? 'grabbing' : 'grab';
+        hoverTooltip.style.opacity = '0';
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (!dragMoved && e.target === canvas) {
+        const found = findRoseAt(e.clientX, e.clientY);
+        if (found) {
+          openRose(found.id);
+        }
+      }
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 0.87;
+      camera.targetZoom = Math.max(camera.minZoom, Math.min(camera.maxZoom, camera.targetZoom * factor));
+    }, { passive: false });
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        initialPinchDist = Math.hypot(dx, dy);
+        initialPinchZoom = camera.targetZoom;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && initialPinchDist) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        camera.targetZoom = Math.max(camera.minZoom, Math.min(camera.maxZoom, initialPinchZoom * (dist / initialPinchDist)));
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      initialPinchDist = null;
+    });
+
+    zoomInBtn.addEventListener('click', () => {
+      camera.targetZoom = Math.min(camera.maxZoom, camera.targetZoom * 1.25);
+    });
+
+    zoomOutBtn.addEventListener('click', () => {
+      camera.targetZoom = Math.max(camera.minZoom, camera.targetZoom * 0.8);
+    });
+
+    resetViewBtn.addEventListener('click', () => {
+      camera.targetZoom = 1;
+      camera.targetYaw = 0;
+      camera.targetPitch = 0.24;
+    });
+
+    autoRotateBtn.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      autoRotateLabel.textContent = autoRotate ? '360° Auto' : 'Pausado';
+      autoRotateBtn.classList.toggle('bg-sky-500/25', autoRotate);
+      autoRotateBtn.classList.toggle('bg-slate-900/70', !autoRotate);
+    });
+
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = parseInt(searchInput.value, 10);
+      if (val >= 1 && val <= TOTAL_ROSES) {
+        openRose(val);
+        searchInput.value = '';
+      }
+    });
+
+    // =========================================================================
+    // LÓGICA DEL REPRODUCTOR DE CANCIÓN
+    // =========================================================================
+    bgAudio.volume = parseFloat(volumeSlider.value);
+
+    function updateAudioUI() {
+      const playing = !bgAudio.paused && !bgAudio.ended;
+      playIcon.classList.toggle('hidden', playing);
+      pauseIcon.classList.toggle('hidden', !playing);
+      eqVisualizer.classList.toggle('eq-playing', playing);
+    }
+
+    function loadAudioSource(src, label) {
+      if (!src) return;
+      bgAudio.src = src;
+      trackTitle.textContent = label || 'Canción cargada';
+      bgAudio.play().then(updateAudioUI).catch(() => {
+        musicStatusHint.textContent = 'Listo para reproducir. Pulsa Play.';
+        updateAudioUI();
+      });
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      if (!bgAudio.src) {
+        musicConfigPanel.classList.remove('hidden');
+        return;
+      }
+      if (bgAudio.paused) {
+        bgAudio.play().then(updateAudioUI).catch(() => {});
+      } else {
+        bgAudio.pause();
+        updateAudioUI();
+      }
+    });
+
+    openMusicConfigBtn.addEventListener('click', () => {
+      musicConfigPanel.classList.toggle('hidden');
+    });
+
+    closeMusicConfigBtn.addEventListener('click', () => {
+      musicConfigPanel.classList.add('hidden');
+    });
+
+    audioFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      loadAudioSource(objUrl, file.name.replace(/\.[^/.]+$/, ''));
+      musicConfigPanel.classList.add('hidden');
+    });
+
+    audioUrlForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const url = audioUrlInput.value.trim();
+      if (!url) return;
+      loadAudioSource(url, 'Canción desde enlace');
+      musicConfigPanel.classList.add('hidden');
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      bgAudio.volume = parseFloat(volumeSlider.value);
+    });
+
+    bgAudio.addEventListener('timeupdate', () => {
+      if (bgAudio.duration) {
+        audioSeekBar.value = (bgAudio.currentTime / bgAudio.duration) * 100;
+      }
+    });
+
+    audioSeekBar.addEventListener('input', () => {
+      if (bgAudio.duration) {
+        bgAudio.currentTime = (audioSeekBar.value / 100) * bgAudio.duration;
+      }
+    });
+
+    bgAudio.addEventListener('play', updateAudioUI);
+    bgAudio.addEventListener('pause', updateAudioUI);
+
+    if (URL_CANCION_DEFECTO.trim()) {
+      bgAudio.src = URL_CANCION_DEFECTO.trim();
+      trackTitle.textContent = NOMBRE_CANCION_DEFECTO;
+    }
+
+    // =========================================================================
+    // PROGRESO Y MODAL DE MENSAJES
+    // =========================================================================
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            discoveredSet = new Set(parsed.filter(n => n >= 1 && n <= TOTAL_ROSES));
+          }
+        }
+      } catch (e) {
+        discoveredSet = new Set();
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(discoveredSet)));
+      } catch (e) {}
+    }
+
+    function updateStats() {
+      const count = discoveredSet.size;
+      const pct = Math.round((count / TOTAL_ROSES) * 100);
+      if (counterText) counterText.textContent = `Descubiertas: ${count} / ${TOTAL_ROSES}`;
+      if (progressBar) progressBar.style.width = `${pct}%`;
+      if (progressPercent) progressPercent.textContent = `${pct}%`;
+    }
+
+    function openRose(num) {
+      if (num < 1 || num > TOTAL_ROSES) return;
+      currentRoseIndex = num;
+      const wasNew = !discoveredSet.has(num);
+      if (wasNew) {
+        discoveredSet.add(num);
+        saveProgress();
+        updateStats();
+      }
+
+      const msg = mensajesRosas[num - 1] || 'Un mensaje especial está floreciendo para ti.';
+      const wordCount = msg.trim().split(/\s+/).filter(Boolean).length;
+
+      modalTitle.textContent = `Rosa Azul #${num} de ${TOTAL_ROSES}`;
+      modalMessage.textContent = `“${msg}”`;
+      modalMeta.textContent = `${wordCount} palabras · ${wasNew ? '¡Nueva rosa descubierta!' : 'Ya había sido abierta'}`;
+
+      messageModal.classList.add('active');
+    }
+
+    function closeRoseModal() {
+      messageModal.classList.remove('active');
+    }
+
+    function openRandomRose() {
+      const undiscovered = [];
+      for (let i = 1; i <= TOTAL_ROSES; i++) {
+        if (!discoveredSet.has(i)) undiscovered.push(i);
+      }
+      const pool = undiscovered.length > 0
+        ? undiscovered
+        : Array.from({ length: TOTAL_ROSES }, (_, idx) => idx + 1);
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      openRose(chosen);
+    }
+
+    replayBloomBtn.addEventListener('click', () => {
+      bloomStartTime = performance.now();
+    });
+
+    randomRoseBtn.addEventListener('click', openRandomRose);
+    nextRandomBtn.addEventListener('click', openRandomRose);
+    closeModalBtn.addEventListener('click', closeRoseModal);
+
+    prevRoseBtn.addEventListener('click', () => {
+      if (currentRoseIndex === null) return;
+      openRose(currentRoseIndex === 1 ? TOTAL_ROSES : currentRoseIndex - 1);
+    });
+
+    nextRoseBtn.addEventListener('click', () => {
+      if (currentRoseIndex === null) return;
+      openRose(currentRoseIndex === TOTAL_ROSES ? 1 : currentRoseIndex + 1);
+    });
+
+    messageModal.addEventListener('click', (e) => {
+      if (e.target === messageModal) closeRoseModal();
+    });
+
+    resetProgressBtn.addEventListener('click', () => {
+      confirmResetModal.classList.add('active');
+    });
+
+    cancelResetBtn.addEventListener('click', () => {
+      confirmResetModal.classList.remove('active');
+    });
+
+    confirmResetModal.addEventListener('click', (e) => {
+      if (e.target === confirmResetModal) confirmResetModal.classList.remove('active');
+    });
+
+    confirmResetBtn.addEventListener('click', () => {
+      discoveredSet.clear();
+      saveProgress();
+      updateStats();
+      bloomStartTime = performance.now();
+      confirmResetModal.classList.remove('active');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRoseModal();
+        confirmResetModal.classList.remove('active');
+      } else if (messageModal.classList.contains('active')) {
+        if (e.key === 'ArrowLeft') prevRoseBtn.click();
+        if (e.key === 'ArrowRight') nextRoseBtn.click();
+      }
+    });
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    loadProgress();
+    updateStats();
+    initRoses();
+    initLeaves();
+    initStemsAndWrap3D();
+    initSparkles();
+    resizeCanvas();
+
+    window.onload = function () {
+      bloomStartTime = performance.now();
+      requestAnimationFrame(render);
+    };
+  </script>
+</body>
+</html>
